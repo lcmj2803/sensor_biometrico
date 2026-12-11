@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sensor en banda X · detección de sargazo por microondas</title>
+<meta name="description" content="Sensor de microondas para detectar sargazo: un ESP32 programa un ADF4351, un doblador ×2 lleva la señal a 8,1–8,6 GHz y un AD8317 con un ADS1115 mide la potencia que llega.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#03070B; --card:#08121B; --inset:#060E15; --line:#123349; --grid:#10273a;
+  --text:#BDEBFA; --muted:#5FA9C9; --faded:#3E6E86; --accent:#29C6F2; --hover:#E8FBFF;
+  --glow:rgba(41,198,242,.28); --warn:#F2C14E; --ok:#5FE0C4; --alarm:#FF6B5E;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --neutral:#8aa3b3;
+  --sans:'Space Grotesk',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(circle at 50% 0,rgba(41,198,242,.10),transparent 55%),linear-gradient(rgba(41,198,242,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(41,198,242,.035) 1px,transparent 1px);background-size:100% 100%,32px 32px,32px 32px;background-attachment:fixed;color:var(--text);font-family:var(--mono)}
+a{color:var(--text)}a:hover{color:var(--hover)}
+a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 16px 56px;display:flex;flex-direction:column;gap:28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+.label{font-size:12px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+p,li{line-height:1.65}
+.small{font-size:13px;color:var(--muted);line-height:1.6}
+h1{margin:0;font-family:var(--sans);font-weight:700;font-size:clamp(34px,5.4vw,54px);line-height:1.05;color:var(--accent);text-shadow:0 0 18px var(--glow)}
+h2{margin:0 0 6px;font-family:var(--sans);font-size:clamp(22px,3vw,28px);color:var(--hover)}
+h3{margin:0;font-family:var(--sans);font-size:17px;color:var(--hover)}
+code{font-family:var(--mono);color:var(--hover)}
+
+header{display:flex;flex-direction:column;gap:14px;border-bottom:1px solid var(--line);padding-bottom:28px}
+.lead{font-size:16px;max-width:820px;margin:0}
+.status{align-self:flex-start;font-size:13px;color:var(--warn);border:1px solid #5a4a1c;background:#1a1506;border-radius:999px;padding:6px 12px}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.links a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--inset);text-decoration:none;font-size:14px}
+.links a:hover{border-color:var(--accent);box-shadow:0 0 12px var(--glow)}
+
+/* Cadena de medición */
+.chain{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-top:14px}
+.blk{flex:1 1 130px;border:1px solid var(--line);border-radius:10px;background:var(--inset);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.blk b{font-family:var(--sans);color:var(--hover);font-size:16px}
+.blk span{font-size:12.5px;color:var(--muted);line-height:1.5}
+.blk.tx{border-color:#1c4f7a}.blk.med{border-color:#5a4a1c;background:#120f05}.blk.rx{border-color:#0f5a4b}
+.arrow{align-self:center;color:var(--faded);font-size:18px}
+@media (max-width:760px){.arrow{display:none}}
+
+/* Interactivos */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.lab{display:flex;flex-direction:column;gap:12px}
+.ctrl{display:flex;flex-direction:column;gap:6px}
+.ctrl label{font-size:13px;color:var(--muted)}
+.ctrl output{font-size:22px;color:var(--hover);font-family:var(--sans)}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:28px}
+.readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:8px;background:var(--inset);padding:9px 11px;min-width:0}
+.cell .k{font-size:11.5px;color:var(--faded);letter-spacing:.06em}
+.cell .v{font-size:16px;color:var(--hover);overflow-wrap:anywhere}
+.cell.wide{grid-column:1/-1}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700}
+.pill.ok{color:#032018;background:var(--ok)}.pill.bad{color:#2a0703;background:var(--alarm)}.pill.warn{color:#261c02;background:var(--warn)}
+.why{font-size:13px;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;margin:0}
+
+/* Gráfica */
+.chart-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:flex-end}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--text)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{flex:none}
+.plot{position:relative;margin-top:10px;overflow-x:auto}
+.plot svg{display:block;width:100%;min-width:620px;height:auto}
+.tip{position:absolute;pointer-events:none;background:#020a10f2;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text);min-width:180px;opacity:0;transition:opacity .1s}
+.tip b{color:var(--hover)}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--muted);font-size:13px;min-height:32px;display:flex;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:500}
+td:first-child,th:first-child{text-align:left}
+.tablewrap{overflow-x:auto}
+.findings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media (max-width:900px){.findings{grid-template-columns:1fr}}
+.finding{border:1px solid var(--line);border-radius:10px;background:var(--inset);padding:12px 14px;font-size:13px;line-height:1.6;color:var(--muted)}
+.finding b{color:var(--hover)}
+
+/* Comandos */
+.cmds td{text-align:left;white-space:normal}
+.cmds td:first-child{white-space:nowrap;color:var(--hover)}
+ol.next{margin:8px 0 0;padding-left:20px}
+ol.next li{margin-bottom:6px}
+footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px;color:var(--faded)}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header>
+  <div class="label">Engineering Lab · Estación 02 · Radiofrecuencia</div>
+  <h1>Sensor en banda X</h1>
+  <p class="lead">Un sensor de microondas para <b>detectar sargazo</b>. Un ESP32 programa un sintetizador ADF4351, un doblador ×2 sube la señal a <b>8,1–8,6 GHz</b>, la onda atraviesa el medio y un detector AD8317 convierte en voltaje la potencia que llega.</p>
+  <span class="status">Prototipo · firmware v0.1 compila, todavía sin probar en el hardware</span>
+  <nav class="links" aria-label="Enlaces">
+    <a href="https://github.com/lcmj2803/sensor_biometrico">Repositorio en GitHub ↗</a>
+    <a href="https://github.com/lcmj2803/sensor_biometrico/blob/main/firmware/sensor_rf/sensor_rf.ino">Firmware sensor_rf.ino ↗</a>
+    <a href="https://lcmj2803.github.io/engineering_lab/">← Engineering Lab</a>
+  </nav>
+</header>
+
+<section class="card" aria-labelledby="t-cadena">
+  <div class="label">01 · Cómo funciona</div>
+  <h2 id="t-cadena">La cadena de medición</h2>
+  <p class="small">El sensor no mide frecuencia: mide <b>cuánta potencia</b> llega al receptor. La frecuencia ya la conoce porque es la que se programó en el transmisor. Si el medio cambia (por ejemplo, con o sin sargazo), cambia cuánto se atenúa la onda y, con eso, el voltaje que lee el ADC.</p>
+  <div class="chain">
+    <div class="blk tx"><b>ESP32</b><span>Escribe los 6 registros del ADF4351 bit a bit (CLK 18, DATA 23, LE 5).</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="blk tx"><b>ADF4351</b><span>PLL + VCO: 4,05–4,30 GHz. MUXOUT (pin 27) avisa si el lazo enganchó.</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="blk tx"><b>Doblador ×2</b><span>Lleva la señal a 8,1–8,6 GHz, en banda X.</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="blk med"><b>Medio</b><span>Con o sin sargazo: lo que se quiere detectar.</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="blk rx"><b>AD8317</b><span>Detector logarítmico: más potencia ⇒ <b>menos</b> voltaje (pendiente negativa).</span></div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <div class="blk rx"><b>ADS1115</b><span>ADC de 16 bits por I2C (SDA 21, SCL 22); 62,5 µV por cuenta.</span></div>
+  </div>
+  <p class="small" style="margin-top:12px">Por seguridad, el firmware arranca con el transmisor apagado y lo apaga de nuevo si el PLL pierde el enganche (<i>mute till lock detect</i>).</p>
+</section>
+
+<section class="grid2" aria-label="Laboratorios interactivos">
+  <div class="card lab" aria-labelledby="t-pll">
+    <div class="label">02 · Interactivo</div>
+    <h2 id="t-pll">De la frecuencia a los registros</h2>
+    <p class="small">Mueve la frecuencia de salida y mira lo que calcula <code>adfProgramar()</code>: con referencia de 25 MHz y MOD = 1000, el VCO avanza en pasos de 25 kHz, que después del doblador son 50 kHz.</p>
+    <div class="ctrl">
+      <label for="fout">Frecuencia en la antena (después del ×2)</label>
+      <output id="foutVal" for="fout">8,400 GHz</output>
+      <input id="fout" type="range" min="4400" max="8800" step="0.05" value="8400" aria-describedby="foutHint">
+      <span id="foutHint" class="small">La banda del proyecto es 8,1–8,6 GHz.</span>
+    </div>
+    <div class="readout">
+      <div class="cell"><div class="k">f del ADF4351</div><div class="v" id="rAdf">—</div></div>
+      <div class="cell"><div class="k">f del VCO · divisor</div><div class="v" id="rVco">—</div></div>
+      <div class="cell"><div class="k">INT = f<sub>VCO</sub> / 25 MHz</div><div class="v" id="rInt">—</div></div>
+      <div class="cell"><div class="k">FRAC (de 1000)</div><div class="v" id="rFrac">—</div></div>
+      <div class="cell wide"><div class="k">Registro R0 = (INT ≪ 15) | (FRAC ≪ 3)</div><div class="v" id="rR0">—</div></div>
+      <div class="cell wide"><div class="k">¿Está en la banda del proyecto?</div><div class="v" id="rBand">—</div></div>
+    </div>
+    <p class="why">Por qué R0 va al final: el ADF4351 aplica el nuevo divisor N cuando se escribe R0, así que el firmware escribe de R5 a R0 para que todo lo demás ya esté listo.</p>
+  </div>
+
+  <div class="card lab" aria-labelledby="t-det">
+    <div class="label">03 · Interactivo</div>
+    <h2 id="t-det">Del voltaje a la potencia</h2>
+    <p class="small">El firmware convierte el voltaje del AD8317 en dBm con una recta, <code>P = P<sub>int</sub> + V / S</code>. Los valores de abajo son los <b>predeterminados</b> del firmware, sin calibrar todavía en el banco.</p>
+    <div class="ctrl">
+      <label for="vout">Voltaje leído en VOUT del AD8317</label>
+      <output id="voutVal" for="vout">0,300 V</output>
+      <input id="vout" type="range" min="0" max="2.048" step="0.001" value="0.300">
+    </div>
+    <div class="readout">
+      <div class="cell"><div class="k">Pendiente S</div><div class="v">−22 mV/dB</div></div>
+      <div class="cell"><div class="k">Intercepto P<sub>int</sub></div><div class="v">14 dBm</div></div>
+      <div class="cell"><div class="k">Cuentas del ADS1115</div><div class="v" id="rRaw">—</div></div>
+      <div class="cell"><div class="k">Potencia estimada</div><div class="v" id="rP">—</div></div>
+      <div class="cell wide"><div class="k">Estado que imprimiría el firmware</div><div class="v" id="rState">—</div></div>
+    </div>
+    <p class="why">El AD8317 solo puede entregar entre ≈ 0,2 y 1,8 V. El firmware marca <code>FUERA_DE_RANGO</code> cualquier lectura por debajo de 0,15 V o por encima de 1,90 V, porque eso indica un cable flojo, una entrada flotante o un módulo sin alimentación, no una señal.</p>
+  </div>
+</section>
+
+<section class="card" aria-labelledby="t-datos">
+  <div class="label">04 · Datos reales</div>
+  <div class="chart-head">
+    <div>
+      <h2 id="t-datos">Prueba de vida del 22 de junio de 2026: voltaje del detector en cada paso del barrido</h2>
+      <p class="small" style="margin:0">3 barridos de 11 pasos (8,10–8,60 GHz). El PLL enganchó en los 33 pasos. Datos tomados con el sketch de barrido anterior, no con el firmware v0.1.</p>
+    </div>
+    <div class="legend" id="legend" aria-hidden="true"></div>
+  </div>
+  <div class="plot" id="plot">
+    <svg id="chart" viewBox="0 0 900 380" role="img" aria-labelledby="t-datos chartDesc"><desc id="chartDesc">Gráfica de líneas. El barrido 1 queda entre 0,31 y 0,51 voltios. Los barridos 2 y 3 quedan fijos en unos 0,059 voltios, salvo el primer paso del barrido 2, que marca 1,13 voltios. La línea base con el RF apagado es de 0,309 voltios.</desc></svg>
+    <div class="tip" id="tip" role="status"></div>
+  </div>
+  <p class="small" style="margin:6px 0 0">La franja oscura de abajo (&lt; 0,15 V) es lo que el firmware v0.1 marcaría como <code>FUERA_DE_RANGO</code>: el AD8317 no puede entregar esos voltajes.</p>
+  <div class="findings">
+    <div class="finding"><b>1. La línea base es imposible.</b> Sin RF, el AD8317 debería leer cerca de su máximo (≈ 1,5 V). Leyó 0,309 V, que con la recta del firmware v0.1 serían ≈ 0 dBm de señal.</div>
+    <div class="finding"><b>2. Los barridos 2 y 3 están por debajo del rango.</b> 0,059 V equivaldría a ≈ +11 a +12 dBm, más de lo que entrega el ADF4351 (+5 dBm como máximo, y antes del doblador).</div>
+    <div class="finding"><b>3. También pasa con el RF apagado.</b> La revisión con RF apagado después del barrido 2 leyó 0,045 V. Si la caída aparece sin señal, no la causa el RF.</div>
+  </div>
+  <p class="small" style="margin-top:12px"><b>Hipótesis (sin medir todavía):</b> la entrada del ADC está flotante o hay un cable flojo, o el detector no está en modo medición (VSET, alimentación). <b>Prueba que lo separa:</b> con el RF apagado, medir VOUT con un multímetro. Si da ≈ 0,3 V en vez de ≈ 1,5 V, el problema está en el detector y no en el ADC.</p>
+  <details>
+    <summary>Ver los datos en tabla</summary>
+    <div class="tablewrap"><table id="dataTable"><thead><tr><th>Barrido</th><th>Paso</th><th>f salida (GHz)</th><th>Cuentas</th><th>V<sub>out</sub> (V)</th><th>Resultado del sketch</th></tr></thead><tbody></tbody></table></div>
+  </details>
+</section>
+
+<section class="card" aria-labelledby="t-fw">
+  <div class="label">05 · Firmware v0.1</div>
+  <h2 id="t-fw">Comandos por puerto serie (115200 baudios)</h2>
+  <p class="small">Cada lectura sale como una fila CSV: <code>t_ms, f_adf_MHz, f_out_MHz, tx, lock, raw, V, dV, abs_dV, P_dBm, estado</code>. <code>guardarserial.py</code> guarda todo lo que llega en un archivo.</p>
+  <div class="tablewrap"><table class="cmds">
+    <tbody>
+      <tr><td>freq &lt;MHz&gt;</td><td>Frecuencia del ADF4351 (la salida es el doble).</td></tr>
+      <tr><td>tx on | tx off</td><td>Enciende el transmisor (solo si el PLL engancha) o lo silencia.</td></tr>
+      <tr><td>pot &lt;0..3&gt;</td><td>Potencia del ADF4351: −4, −1, +2 o +5 dBm.</td></tr>
+      <tr><td>read · stream on|off</td><td>Una lectura promediada, o lecturas periódicas (<code>rate &lt;ms&gt;</code>, <code>avg &lt;n&gt;</code>).</td></tr>
+      <tr><td>base</td><td>Guarda la lectura actual como línea base, promediando 4 veces más muestras.</td></tr>
+      <tr><td>sweepbase · sweep &lt;ini&gt; &lt;fin&gt; &lt;paso&gt;</td><td>Barrido de hasta 64 puntos: el primero guarda la base punto por punto y el segundo compara contra ella.</td></tr>
+      <tr><td>cal &lt;mV/dB&gt; &lt;dBm&gt; · calclr</td><td>Guarda en la flash la pendiente y el intercepto del detector, o los borra.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="card" aria-labelledby="t-next">
+  <div class="label">06 · Lo que sigue</div>
+  <h2 id="t-next">Próximos pasos</h2>
+  <ol class="next small">
+    <li>Medir VOUT con multímetro y el RF apagado para separar detector de ADC.</li>
+    <li>Probar el firmware v0.1 en el montaje: verificación de lock, línea base y barrido comparado.</li>
+    <li>Calibrar el AD8317 (pendiente e intercepto) y guardarlo con <code>cal</code>.</li>
+    <li>Medir con y sin sargazo en el medio, a la misma frecuencia.</li>
+    <li>Pasar el montaje a PCB y agregar Wi-Fi.</li>
+  </ol>
+</section>
+
+<footer>
+  <span>Sensor en banda X · Luis Carlos Meron Jaen</span>
+  <a href="https://lcmj2803.github.io/engineering_lab/">Volver a Engineering Lab ↑</a>
+</footer>
+</main>
+
+<script>
+// ---------- Constantes del firmware (sensor_rf.ino v0.1) ----------
+const REF_KHZ = 25000, MOD = 1000, VCO_MIN = 2200000, VCO_MAX = 4400000;
+const LSB_V = 2.048 / 32768, CAL_S = -0.022, CAL_PINT = 14.0, V_MIN_OK = 0.15, V_MAX_OK = 1.90;
+const nf = (x, d) => x.toLocaleString('es', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// ---------- Interactivo 1: misma aritmética entera que adfProgramar() ----------
+const fout = document.getElementById('fout');
+function updPll() {
+  const fOutKhz = Math.round(parseFloat(fout.value) * 1000);
+  const f = Math.round(fOutKhz / 2);              // kHz en el ADF (antes del x2)
+  let fvco = f, div = 0;
+  while (fvco < VCO_MIN && div < 6) { fvco *= 2; div++; }
+  const INT = Math.floor(fvco / REF_KHZ);
+  const FRAC = Math.floor(((fvco % REF_KHZ) * MOD) / REF_KHZ);
+  const R0 = ((INT << 15) | (FRAC << 3)) >>> 0;
+  document.getElementById('foutVal').textContent = nf(f * 2 / 1e6, 4) + ' GHz';
+  document.getElementById('rAdf').textContent = nf(f / 1000, 3) + ' MHz';
+  document.getElementById('rVco').textContent = nf(fvco / 1000, 3) + ' MHz · ÷' + (1 << div);
+  document.getElementById('rInt').textContent = INT;
+  document.getElementById('rFrac').textContent = FRAC;
+  document.getElementById('rR0').textContent = '0x' + R0.toString(16).toUpperCase().padStart(8, '0');
+  const inBand = f * 2 >= 8100000 && f * 2 <= 8600000;
+  document.getElementById('rBand').innerHTML = inBand
+    ? '<span class="pill ok">✓ Sí</span> 8,1–8,6 GHz'
+    : '<span class="pill warn">! No</span> fuera de 8,1–8,6 GHz';
+}
+fout.addEventListener('input', updPll); updPll();
+
+// ---------- Interactivo 2: voltaje -> cuentas, dBm y estado ----------
+const vout = document.getElementById('vout');
+function updDet() {
+  const v = parseFloat(vout.value);
+  document.getElementById('voutVal').textContent = nf(v, 3) + ' V';
+  document.getElementById('rRaw').textContent = Math.round(v / LSB_V).toLocaleString('es');
+  document.getElementById('rP').textContent = nf(CAL_PINT + v / CAL_S, 2) + ' dBm';
+  const ok = v >= V_MIN_OK && v <= V_MAX_OK;
+  document.getElementById('rState').innerHTML = ok
+    ? '<span class="pill ok">✓ OK</span> dentro de lo que puede entregar el AD8317'
+    : '<span class="pill bad">✕ FUERA_DE_RANGO</span> revisar cables, entrada o alimentación';
+}
+vout.addEventListener('input', updDet); updDet();
+
+// ---------- Datos: rf_life_test.csv (2026-06-22) ----------
+const F = [8.10, 8.15, 8.20, 8.25, 8.30, 8.35, 8.40, 8.45, 8.50, 8.55, 8.60];
+const SERIES = [
+  { name: 'Barrido 1', color: 'var(--s1)', mark: 'circle',
+    raw: [3287,3283,3871,3415,3250,2575,2355,2705,2684,2667,2605],
+    v:   [0.410281,0.411359,0.451534,0.437844,0.507794,0.333125,0.307081,0.357966,0.335319,0.334013,0.326325],
+    res: Array(11).fill('NO_CLEAR_RX') },
+  { name: 'Barrido 2', color: 'var(--s2)', mark: 'square',
+    raw: [20971,267,474,475,474,473,473,475,472,472,471],
+    v:   [1.134381,0.030328,0.059250,0.059334,0.059294,0.059334,0.059169,0.059156,0.058928,0.058875,0.058797],
+    res: ['NO_CLEAR_RX'].concat(Array(10).fill('RX_DETECTED')) },
+  { name: 'Barrido 3', color: 'var(--s3)', mark: 'triangle',
+    raw: [474,473,473,473,471,472,471,470,469,468,468],
+    v:   [0.059350,0.059225,0.059056,0.058966,0.058934,0.058956,0.058828,0.058869,0.058631,0.058606,0.058556],
+    res: Array(11).fill('RX_DETECTED') },
+];
+const BASE = 0.308977;
+
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('chart');
+const W = 900, H = 380, M = { l: 58, r: 112, t: 16, b: 46 };
+const xMin = 8.08, xMax = 8.62, yMin = 0, yMax = 1.2;
+const X = f => M.l + (f - xMin) / (xMax - xMin) * (W - M.l - M.r);
+const Y = v => M.t + (1 - (v - yMin) / (yMax - yMin)) * (H - M.t - M.b);
+function el(tag, attrs, parent = svg) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e); return e;
+}
+function marker(kind, x, y, color, parent) {
+  const ring = { stroke: 'var(--card)', 'stroke-width': 2, fill: color };
+  if (kind === 'circle') return el('circle', { cx: x, cy: y, r: 4.5, ...ring }, parent);
+  if (kind === 'square') return el('rect', { x: x - 4.2, y: y - 4.2, width: 8.4, height: 8.4, rx: 1.5, ...ring }, parent);
+  return el('path', { d: `M${x},${y - 5.5} L${x + 5.2},${y + 4} L${x - 5.2},${y + 4} Z`, ...ring }, parent);
+}
+
+// Franja fuera de rango (< 0,15 V)
+el('rect', { x: M.l, y: Y(V_MIN_OK), width: W - M.l - M.r, height: Y(0) - Y(V_MIN_OK), fill: '#ff6b5e', opacity: 0.08 });
+el('text', { x: W - M.r - 6, y: Y(V_MIN_OK) - 6, 'text-anchor': 'end', fill: 'var(--faded)', 'font-size': 11.5 }).textContent = 'Por debajo de 0,15 V: FUERA_DE_RANGO';
+
+// Rejilla y ejes
+for (let v = 0; v <= 1.2001; v += 0.2) {
+  el('line', { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: 'var(--grid)', 'stroke-width': 1 });
+  el('text', { x: M.l - 8, y: Y(v) + 4, 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 12 }).textContent = nf(v, 1);
+}
+F.forEach((f, i) => {
+  if (i % 2) return;
+  el('text', { x: X(f), y: H - M.b + 20, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12 }).textContent = nf(f, 1);
+});
+el('text', { x: (M.l + W - M.r) / 2, y: H - 6, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12 }).textContent = 'Frecuencia de salida (GHz)';
+el('text', { x: 14, y: M.t + (H - M.t - M.b) / 2, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 12, transform: `rotate(-90 14 ${M.t + (H - M.t - M.b) / 2})` }).textContent = 'Voltaje en VOUT (V)';
+
+// Línea base
+el('line', { x1: M.l, x2: W - M.r, y1: Y(BASE), y2: Y(BASE), stroke: 'var(--neutral)', 'stroke-width': 1.5, 'stroke-dasharray': '5 5' });
+el('text', { x: W - M.r + 8, y: Y(BASE) + 4, fill: 'var(--text)', 'font-size': 12 }).textContent = 'Base 0,309 V';
+
+// Series
+SERIES.forEach(s => {
+  el('polyline', { points: F.map((f, i) => `${X(f)},${Y(s.v[i])}`).join(' '), fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+});
+const g = el('g', {});
+SERIES.forEach(s => F.forEach((f, i) => marker(s.mark, X(f), Y(s.v[i]), s.color, g)));
+// Etiquetas directas al final (los barridos 2 y 3 terminan juntos: una etiqueta para ambos)
+el('text', { x: W - M.r + 8, y: Y(SERIES[0].v[10]) - 10, fill: 'var(--text)', 'font-size': 12 }).textContent = 'Barrido 1';
+el('text', { x: W - M.r + 8, y: Y(0.0587) + 4, fill: 'var(--text)', 'font-size': 12 }).textContent = 'Barridos 2 y 3';
+
+// Leyenda
+const legend = document.getElementById('legend');
+SERIES.forEach(s => {
+  const span = document.createElement('span');
+  const ls = document.createElementNS(NS, 'svg'); ls.setAttribute('width', 26); ls.setAttribute('height', 14);
+  el('line', { x1: 1, x2: 25, y1: 7, y2: 7, stroke: s.color, 'stroke-width': 2 }, ls);
+  marker(s.mark, 13, 7, s.color, ls);
+  span.appendChild(ls); span.appendChild(document.createTextNode(s.name)); legend.appendChild(span);
+});
+const lb = document.createElement('span');
+lb.innerHTML = '<svg width="26" height="14"><line x1="1" x2="25" y1="7" y2="7" stroke="var(--neutral)" stroke-width="1.5" stroke-dasharray="5 4"/></svg>Línea base (RF apagado)';
+legend.appendChild(lb);
+
+// Hover: línea vertical + tooltip con los 3 barridos en esa frecuencia
+const cross = el('line', { y1: M.t, y2: H - M.b, stroke: 'var(--faded)', 'stroke-width': 1, opacity: 0 });
+const hit = el('rect', { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: 'transparent' });
+const tip = document.getElementById('tip'), plot = document.getElementById('plot');
+function showAt(i) {
+  cross.setAttribute('x1', X(F[i])); cross.setAttribute('x2', X(F[i])); cross.setAttribute('opacity', 1);
+  tip.innerHTML = `<b>${nf(F[i], 2)} GHz</b> (ADF a ${nf(F[i] / 2, 3)} GHz)<br>` +
+    SERIES.map(s => `<span style="color:${s.color}">■</span> ${s.name}: <b>${nf(s.v[i], 3)} V</b> · ${s.res[i]}`).join('<br>');
+  const r = svg.getBoundingClientRect(), px = X(F[i]) / W * r.width;
+  tip.style.opacity = 1;
+  tip.style.left = Math.min(Math.max(px + 12, 0), r.width - tip.offsetWidth) + 'px';
+  tip.style.top = '8px';
+}
+function hide() { cross.setAttribute('opacity', 0); tip.style.opacity = 0; }
+hit.addEventListener('pointermove', e => {
+  const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
+  let best = 0; F.forEach((f, i) => { if (Math.abs(X(f) - x) < Math.abs(X(F[best]) - x)) best = i; });
+  showAt(best);
+});
+hit.addEventListener('pointerleave', hide);
+
+// Tabla
+const tb = document.querySelector('#dataTable tbody');
+SERIES.forEach((s, k) => F.forEach((f, i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${k + 1}</td><td>${i}</td><td>${nf(f, 2)}</td><td>${s.raw[i]}</td><td>${nf(s.v[i], 6)}</td><td>${s.res[i]}</td>`;
+  tb.appendChild(tr);
+}));
+[['tras barrido 1', 0.285450], ['tras barrido 2', 0.044659]].forEach(([w, v]) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>RF apagado</td><td>—</td><td>—</td><td>—</td><td>${nf(v, 6)}</td><td>RF_OFF (${w})</td>`;
+  tb.appendChild(tr);
+});
+</script>
+</body>
+</html>
