@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sensor en banda X · detección de sargazo por microondas</title>
-<meta name="description" content="Sensor de microondas para detectar sargazo: un ESP32 programa un ADF4351, un doblador ×2 lleva la señal a 8,1–8,6 GHz y un AD8317 con un ADS1115 mide la potencia que llega.">
+<title>Sensor en banda X · radiómetro activo para sargazo</title>
+<meta name="description" content="Radiómetro activo en banda X para detectar sargazo: antenas horn WR-90 impresas en 3D, un ADF4351 con doblador ×2 (8,1–8,6 GHz) y un AD8317 con ADS1115. Incluye el artículo de la JIC-Nacional 2026 y el póster.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +89,30 @@ td:first-child,th:first-child{text-align:left}
 .cmds td:first-child{white-space:nowrap;color:var(--hover)}
 ol.next{margin:8px 0 0;padding-left:20px}
 ol.next li{margin-bottom:6px}
+/* Publicaciones */
+.pubs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+@media (max-width:760px){.pubs{grid-template-columns:1fr}}
+.pub{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;border:1px solid var(--line);border-radius:10px;background:var(--inset);padding:12px}
+.pub img{width:120px;height:auto;border-radius:6px;border:1px solid var(--line);background:#fff;display:block}
+.pub h3{font-size:16px;line-height:1.35}
+.pub p{margin:6px 0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.pub .links a{min-height:38px;font-size:13px;padding:0 12px}
+@media (max-width:420px){.pub{grid-template-columns:1fr}.pub img{width:100%;max-width:220px}}
+
+/* Montaje y antenas */
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.gallery.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.gallery,.gallery.two{grid-template-columns:1fr}}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;background:var(--inset);overflow:hidden;display:flex;flex-direction:column}
+figure img{width:100%;height:240px;object-fit:cover;display:block;background:#fff}
+figure.plotfig img{height:auto;object-fit:contain}
+figcaption{padding:9px 11px;font-size:12.5px;color:var(--muted);line-height:1.5}
+figcaption b{color:var(--hover)}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+@media (max-width:760px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.formula{font-family:var(--sans);font-size:18px;color:var(--hover);text-align:center;margin:10px 0;overflow-x:auto}
+.note{font-size:13px;color:var(--text);border:1px solid #5a4a1c;background:#120f05;border-radius:8px;padding:10px 12px;line-height:1.6;margin:12px 0 0}
+
 footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px;color:var(--faded)}
 </style>
 </head>
@@ -98,18 +122,45 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
 <header>
   <div class="label">Engineering Lab · Estación 02 · Radiofrecuencia</div>
   <h1>Sensor en banda X</h1>
-  <p class="lead">Un sensor de microondas para <b>detectar sargazo</b>. Un ESP32 programa un sintetizador ADF4351, un doblador ×2 sube la señal a <b>8,1–8,6 GHz</b>, la onda atraviesa el medio y un detector AD8317 convierte en voltaje la potencia que llega.</p>
-  <span class="status">Prototipo · firmware v0.1 compila, todavía sin probar en el hardware</span>
+  <p class="lead">Un <b>radiómetro activo</b> de bajo costo para <b>detectar sargazo</b>. Un ESP32 programa un sintetizador ADF4351, un doblador ×2 sube la señal a <b>8,1–8,6 GHz</b>, una antena horn impresa en 3D la apunta al agua y otra recoge lo que vuelve; un detector AD8317 convierte en voltaje la potencia que llega.</p>
+  <span class="status">Prototipo · artículo en evaluación (JIC-Nacional 2026) · firmware v0.1 todavía sin probar en el hardware</span>
   <nav class="links" aria-label="Enlaces">
+    <a href="docs/articulo_JIC_2026_radiometro_sargazo.pdf">Artículo (PDF) ↓</a>
+    <a href="docs/poster_radiometro_banda_x.pdf">Póster (PDF) ↓</a>
     <a href="https://github.com/lcmj2803/sensor_biometrico">Repositorio en GitHub ↗</a>
     <a href="https://github.com/lcmj2803/sensor_biometrico/blob/main/firmware/sensor_rf/sensor_rf.ino">Firmware sensor_rf.ino ↗</a>
     <a href="https://lcmj2803.github.io/engineering_lab/">← Engineering Lab</a>
   </nav>
 </header>
 
+<section class="card" aria-labelledby="t-pubs">
+  <div class="label">Publicaciones · 2026</div>
+  <h2 id="t-pubs">Artículo y póster</h2>
+  <p class="small">Joel Espinosa y Luis Carlos Meron Jaen · Facultad de Ingeniería Eléctrica, Universidad Tecnológica de Panamá (GITTS). Supervisión: Diego Bouche, MSc, y Maytee Zambrano, PhD.</p>
+  <div class="pubs">
+    <article class="pub">
+      <a href="docs/articulo_JIC_2026_radiometro_sargazo.pdf"><img src="assets/articulo.webp" width="640" height="828" alt="Primera página del artículo «Radiómetro activo para la cuantificación de sargazo»" loading="lazy"></a>
+      <div>
+        <h3>Radiómetro activo para la cuantificación de sargazo</h3>
+        <p>Artículo para la JIC-Nacional 2026, X Congreso IESTEC. <b>Documento en evaluación.</b> Diseño de la antena horn WR-90 en Ansys, criterio de detección por umbral y prueba de vida de la cadena RF.</p>
+        <nav class="links" aria-label="Artículo"><a href="docs/articulo_JIC_2026_radiometro_sargazo.pdf">Descargar PDF · 11 págs.</a></nav>
+      </div>
+    </article>
+    <article class="pub">
+      <a href="docs/poster_radiometro_banda_x.pdf"><img src="assets/poster.webp" width="640" height="905" alt="Miniatura del póster «Radiómetro en banda X para la cuantificación de biomasa de sargazo»" loading="lazy"></a>
+      <div>
+        <h3>Radiómetro en banda X para la cuantificación de biomasa de sargazo</h3>
+        <p>Póster en formato A0: propuesta, montaje experimental del transmisor y del receptor, validación preliminar RF y conclusiones.</p>
+        <nav class="links" aria-label="Póster"><a href="docs/poster_radiometro_banda_x.pdf">Descargar PDF · A0</a></nav>
+      </div>
+    </article>
+  </div>
+</section>
+
 <section class="card" aria-labelledby="t-cadena">
   <div class="label">01 · Cómo funciona</div>
   <h2 id="t-cadena">La cadena de medición</h2>
+  <p class="small"><b>La idea física.</b> En banda X el agua de mar se comporta casi como un espejo conductor (ε′ ≈ 50–55, σ ≈ 20–22 S/m): refleja la onda de forma especular, lejos de la antena receptora. El sargazo, que es tejido vegetal, agua y burbujas de aire, baja la permitividad (ε′ ≈ 15–35, σ ≈ 4–8 S/m) y dispersa la energía en muchas direcciones, así que parte de ella regresa hacia la antena. Valores tomados del artículo.</p>
   <p class="small">El sensor no mide frecuencia: mide <b>cuánta potencia</b> llega al receptor. La frecuencia ya la conoce porque es la que se programó en el transmisor. Si el medio cambia (por ejemplo, con o sin sargazo), cambia cuánto se atenúa la onda y, con eso, el voltaje que lee el ADC.</p>
   <div class="chain">
     <div class="blk tx"><b>ESP32</b><span>Escribe los 6 registros del ADF4351 bit a bit (CLK 18, DATA 23, LE 5).</span></div>
@@ -125,11 +176,41 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
     <div class="blk rx"><b>ADS1115</b><span>ADC de 16 bits por I2C (SDA 21, SCL 22); 62,5 µV por cuenta.</span></div>
   </div>
   <p class="small" style="margin-top:12px">Por seguridad, el firmware arranca con el transmisor apagado y lo apaga de nuevo si el PLL pierde el enganche (<i>mute till lock detect</i>).</p>
+  <h3 style="margin-top:16px">Criterio de detección propuesto en el artículo</h3>
+  <p class="small">Con la antena apuntando a agua sin sargazo se toman N muestras del detector, y con ellas el promedio μ<sub>agua</sub> y la desviación estándar σ<sub>agua</sub>. El umbral queda a tres desviaciones del promedio:</p>
+  <p class="formula">V<sub>th</sub> = μ<sub>agua</sub> + 3 σ<sub>agua</sub></p>
+  <p class="small">El umbral solo separa las dos clases si las nubes de lecturas no se tocan: μ<sub>agua</sub> + 3σ<sub>agua</sub> &lt; V<sub>th</sub> &lt; μ<sub>sargazo</sub> − 3σ<sub>sargazo</sub>. Ojo con el signo: el AD8317 baja su voltaje cuando sube la potencia, así que «más retorno» se ve como una <b>caída</b> de VOUT.</p>
+</section>
+
+<section class="card" aria-labelledby="t-montaje">
+  <div class="label">02 · Hardware</div>
+  <h2 id="t-montaje">Antenas horn WR-90 y montaje</h2>
+  <p class="small">Dos antenas horn piramidales diseñadas en Ansys HFSS, impresas en 3D y forradas por dentro con lámina de cobre. Cada una se alimenta con una guía WR-90 (22,86 × 10,16 mm) y un adaptador WR-90 a SMA. Las gráficas de S11 y VSWR son <b>simuladas</b>, no medidas.</p>
+  <div class="facts">
+    <div class="cell"><div class="k">Corte TE<sub>10</sub> = c / 2a</div><div class="v">6,56 GHz</div></div>
+    <div class="cell"><div class="k">Corte TE<sub>20</sub> = c / a</div><div class="v">13,12 GHz</div></div>
+    <div class="cell"><div class="k">S11 simulado a 10,5 GHz</div><div class="v">≈ −25 dB</div></div>
+    <div class="cell"><div class="k">VSWR simulado a 10,5 GHz</div><div class="v">≈ 1,11</div></div>
+  </div>
+  <p class="small" style="margin-top:10px">Entre 6,56 y 13,12 GHz solo se propaga el modo TE<sub>10</sub>, así que la banda de trabajo (8,1–8,6 GHz) cae en la zona monomodo de la guía.</p>
+  <div class="gallery">
+    <figure><img src="assets/antena_hfss.webp" width="900" height="582" alt="Modelo 3D de la antena horn piramidal con su guía WR-90 en Ansys" loading="lazy"><figcaption><b>Modelo en Ansys HFSS.</b> Guía WR-90 y bocina piramidal.</figcaption></figure>
+    <figure><img src="assets/antena_impresa.webp" width="900" height="533" alt="Antena horn roja impresa en 3D" loading="lazy"><figcaption><b>Antena impresa en 3D</b>, antes del forro de cobre.</figcaption></figure>
+    <figure><img src="assets/muestra_sargazo.webp" width="455" height="475" alt="Muestra de sargazo en un recipiente amarillo con agua" loading="lazy"><figcaption><b>Muestra de sargazo</b> en agua, de la prueba de detección que reporta el póster.</figcaption></figure>
+  </div>
+  <div class="gallery two">
+    <figure class="plotfig"><img src="assets/s11_hfss.webp" width="900" height="475" alt="Gráfica simulada de S11 de la antena entre 5 y 15 GHz" loading="lazy"><figcaption><b>S11 simulado.</b> Cuanto más negativo, menos potencia se refleja hacia el generador.</figcaption></figure>
+    <figure class="plotfig"><img src="assets/vswr_hfss.webp" width="900" height="478" alt="Gráfica simulada de VSWR de la antena entre 5 y 15 GHz" loading="lazy"><figcaption><b>VSWR simulado.</b> El pico a la izquierda es el corte de la guía.</figcaption></figure>
+  </div>
+  <div class="gallery two">
+    <figure><img src="assets/transmisor.webp" width="700" height="934" alt="Transmisor: ESP32, ADF4351 y doblador conectados a la antena horn" loading="lazy" style="height:340px"><figcaption><b>Transmisor.</b> ESP32, ADF4351 y doblador acoplados a la antena.</figcaption></figure>
+    <figure><img src="assets/receptor.webp" width="700" height="1244" alt="Receptor: antena horn, detector AD8317 y ESP32" loading="lazy" style="height:340px"><figcaption><b>Receptor.</b> Antena, detector AD8317 y ESP32.</figcaption></figure>
+  </div>
 </section>
 
 <section class="grid2" aria-label="Laboratorios interactivos">
   <div class="card lab" aria-labelledby="t-pll">
-    <div class="label">02 · Interactivo</div>
+    <div class="label">03 · Interactivo</div>
     <h2 id="t-pll">De la frecuencia a los registros</h2>
     <p class="small">Mueve la frecuencia de salida y mira lo que calcula <code>adfProgramar()</code>: con referencia de 25 MHz y MOD = 1000, el VCO avanza en pasos de 25 kHz, que después del doblador son 50 kHz.</p>
     <div class="ctrl">
@@ -150,7 +231,7 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
   </div>
 
   <div class="card lab" aria-labelledby="t-det">
-    <div class="label">03 · Interactivo</div>
+    <div class="label">04 · Interactivo</div>
     <h2 id="t-det">Del voltaje a la potencia</h2>
     <p class="small">El firmware convierte el voltaje del AD8317 en dBm con una recta, <code>P = P<sub>int</sub> + V / S</code>. Los valores de abajo son los <b>predeterminados</b> del firmware, sin calibrar todavía en el banco.</p>
     <div class="ctrl">
@@ -170,7 +251,7 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
 </section>
 
 <section class="card" aria-labelledby="t-datos">
-  <div class="label">04 · Datos reales</div>
+  <div class="label">05 · Datos reales</div>
   <div class="chart-head">
     <div>
       <h2 id="t-datos">Prueba de vida del 22 de junio de 2026: voltaje del detector en cada paso del barrido</h2>
@@ -183,6 +264,7 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
     <div class="tip" id="tip" role="status"></div>
   </div>
   <p class="small" style="margin:6px 0 0">La franja oscura de abajo (&lt; 0,15 V) es lo que el firmware v0.1 marcaría como <code>FUERA_DE_RANGO</code>: el AD8317 no puede entregar esos voltajes.</p>
+  <p class="note"><b>Relación con el artículo y el póster.</b> Ambos analizan el <b>barrido 3</b>: V<sub>out</sub> ≈ 0,0589 V, una caída de ≈ 250 mV respecto a la base (σ = 0,249 mV) y PLL enganchado en los 11 pasos. Los números coinciden con este CSV. Lo que cambia es la lectura: los hallazgos de abajo explican por qué esa caída todavía no se puede atribuir a la señal RF.</p>
   <div class="findings">
     <div class="finding"><b>1. La línea base es imposible.</b> Sin RF, el AD8317 debería leer cerca de su máximo (≈ 1,5 V). Leyó 0,309 V, que con la recta del firmware v0.1 serían ≈ 0 dBm de señal.</div>
     <div class="finding"><b>2. Los barridos 2 y 3 están por debajo del rango.</b> 0,059 V equivaldría a ≈ +11 a +12 dBm, más de lo que entrega el ADF4351 (+5 dBm como máximo, y antes del doblador).</div>
@@ -196,7 +278,7 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
 </section>
 
 <section class="card" aria-labelledby="t-fw">
-  <div class="label">05 · Firmware v0.1</div>
+  <div class="label">06 · Firmware v0.1</div>
   <h2 id="t-fw">Comandos por puerto serie (115200 baudios)</h2>
   <p class="small">Cada lectura sale como una fila CSV: <code>t_ms, f_adf_MHz, f_out_MHz, tx, lock, raw, V, dV, abs_dV, P_dBm, estado</code>. <code>guardarserial.py</code> guarda todo lo que llega en un archivo.</p>
   <div class="tablewrap"><table class="cmds">
@@ -213,19 +295,20 @@ footer{border-top:1px solid var(--line);padding-top:18px;display:flex;flex-wrap:
 </section>
 
 <section class="card" aria-labelledby="t-next">
-  <div class="label">06 · Lo que sigue</div>
+  <div class="label">07 · Lo que sigue</div>
   <h2 id="t-next">Próximos pasos</h2>
   <ol class="next small">
     <li>Medir VOUT con multímetro y el RF apagado para separar detector de ADC.</li>
     <li>Probar el firmware v0.1 en el montaje: verificación de lock, línea base y barrido comparado.</li>
     <li>Calibrar el AD8317 (pendiente e intercepto) y guardarlo con <code>cal</code>.</li>
-    <li>Medir con y sin sargazo en el medio, a la misma frecuencia.</li>
-    <li>Pasar el montaje a PCB y agregar Wi-Fi.</li>
+    <li>Repetir con las antenas la medición con y sin sargazo a la misma frecuencia, aplicando el umbral μ<sub>agua</sub> + 3σ<sub>agua</sub>. El póster reporta una primera detección por umbral, pero con mucho ruido, y esos datos todavía no están en el repositorio.</li>
+    <li>Medir S11 de las antenas impresas (con un VNA) y compararlo con la simulación de HFSS.</li>
+    <li>Pasar el montaje a PCB, mejorar el aislamiento de las conexiones RF y armar la interfaz en Python para monitoreo en tiempo real.</li>
   </ol>
 </section>
 
 <footer>
-  <span>Sensor en banda X · Luis Carlos Meron Jaen</span>
+  <span>Sensor en banda X · Joel Espinosa y Luis Carlos Meron Jaen · UTP</span>
   <a href="https://lcmj2803.github.io/engineering_lab/">Volver a Engineering Lab ↑</a>
 </footer>
 </main>
