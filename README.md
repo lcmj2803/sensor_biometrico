@@ -16,7 +16,7 @@ solo dice que cambió la potencia que llega al detector.
 | `guardarserial.py` | Guarda en un CSV todo lo que llega por el puerto serie. |
 | `rf_life_test.csv` | Primera prueba de vida (2026-06-22): barrido del ADF435x y lectura del AD8317. |
 | `data_rf.ipynb` | Cuaderno de análisis (vacío por ahora). |
-| `docs/articulo_JIC_2026_radiometro_sargazo.pdf` | Artículo «Radiómetro activo para la cuantificación de sargazo» (JIC-Nacional 2026, X Congreso IESTEC; en evaluación). J. Espinosa, L. Merón, D. Bouche. |
+| `docs/articulo_JIC_2026_radiometro_sargazo.pdf` | Artículo «Radiómetro activo para la cuantificación de sargazo» (presentado en la primera ronda de la [JIC](https://iniciacioncientifica.utp.ac.pa/) 2026; JIC-Nacional 2026, X Congreso IESTEC). J. Espinosa, L. Merón, D. Bouche. |
 | `docs/poster_radiometro_banda_x.pdf` | Póster A0 «Radiómetro en banda X para la cuantificación de biomasa de sargazo». |
 | `assets/` | Figuras de la landing (`index.html`) tomadas del artículo y del póster: antena en HFSS, S11, VSWR, montaje. |
 
